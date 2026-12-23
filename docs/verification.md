@@ -354,6 +354,27 @@ CI resolves on each run); `wheel` has no floor and was not queried; OSV coverage
 only as current as its database on 2026-12-23; the transitive closure of PyYAML is
 empty (it has no dependencies), so nothing else was queried.
 
+### O. Test results on `main` after PR #2 was merged (2026-12-23)
+
+PR #2 was merged as merge commit `cb77264`; the feature branch was deleted. Both
+suites were then run on `main` at `cb77264` (working tree on `main`, project
+`.venv` Python).
+
+| Command | Result |
+|---|---|
+| `python -m unittest discover -s tests -v` | `Ran 293 tests in 7.387s`, **OK**, exit 0 |
+| `python -m unittest discover -s tests/integration -v` | `Ran 7 tests in 3.577s`, **OK**, exit 0 |
+
+The 293 equals the pre-merge branch result (224 earlier tests + 69 in
+`tests/test_hooks.py`). The 7 integration tests (3 end-to-end workflow, 4 mock
+application fixture) match the pre-merge result. Lines such as `{"has_drift":
+false}` and `Technical Profile generated.` in the full-suite output come from
+tests that exercise the apps; they are not errors.
+
+Not run on `main`: hosted CI for the merge commit itself (hosted results were
+checked only for the PR branch, section N and the PR #2 comments), and the
+`compileall` and YAML/JSON validation checks.
+
 ---
 
 # Earlier verification record (historical — before 2026-12-23)
