@@ -227,6 +227,39 @@ application, the drift check, artifact upload, and the protected reporter
 (comment create/update and permissions). These need the engine and reporter on
 `main` (see the options posted on the PR).
 
+### L. Hosted end-to-end run after the engine was placed on `main` (2026-12-23)
+
+`main` commit `73127c3` added `src/api_doc_sync/`, `pyproject.toml`,
+`requirements.txt`, `.github/workflows/api-doc-sync-report.yml`,
+`.github/doc-sync.yml` and `docs/api.md` (identical to the feature branch). The
+feature branch merged `main` cleanly (`439e23c`), which started new runs.
+Retrieved with `gh run list/view`, the failed-step log, the artifacts API and the
+issue-comments API.
+
+| Workflow | Run | Result |
+|---|---|---|
+| Tests (3.10, 3.14; push and pull_request) | 51284459987, 51284474428 | pass |
+| API Documentation Sync | 51284474614 | steps 1–6 and 8 pass; step 7 "Fetch and analyze" **exit 1** |
+| API Documentation Sync Reporter | 51284616010 | success (download report, create/update comment) |
+
+Step 7 output (sanitized report): `baseline_has_drift: true`,
+`candidate_has_drift: true`, `has_drift: true`, `missing_facts: []`,
+`patch_status: "published"`, added path `/appointments`, added operation
+`GET /appointments` in both `baseline_changes` and `changes`. The failure is the
+intended drift from `--demo-drift` in `.github/doc-sync.yml`
+(`tests/integration/mock_app.py` adds `/appointments`; `docs/api.md` has none).
+
+Artifact `api-doc-sync-report`: 1809 B, expires 2026-12-28 (5 days).
+
+Reporter comment posted on PR #1: counts only for baseline and candidate, no
+path/schema names, `Patch: available`, workflow-run and patch links.
+
+This closes the "hosted reporter not verified" item from sections F and K.
+
+**Still not verified:** a hosted run with no drift (passing check); branch
+protection requiring the check; a hosted run of the Technical Profile generator
+against GitHub.
+
 ---
 
 # Earlier verification record (historical — before 2026-12-23)
