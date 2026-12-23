@@ -64,21 +64,35 @@ Run locally on Windows, Python 3.14.0, Node v24.15.0. Full record in
   `token=`, `Bearer`, `password:` values and an external `$ref`: `Not Found`
   rendered for missing facts, no seeded secret or external host in the Markdown
   or its decoded metadata block.
-- **CI link: none.** No pull request exists yet and nothing has run on GitHub
-  Actions.
+- **Hosted GitHub Actions (PR #1, head `e0d1f31`):**
+  - Tests: `unit-tests (3.10)` and `unit-tests (3.14)` **pass**, `Ran 224 tests` …
+    `OK` on both ([run 51284985094](https://github.com/jegatheshsakthivelarunachalam/capstone_claude/actions/runs/51284985094)).
+  - API Documentation Sync: **pass** — no baseline or candidate drift, no missing
+    facts, `patch_status: not_applicable`
+    ([run 51284985095](https://github.com/jegatheshsakthivelarunachalam/capstone_claude/actions/runs/51284985095)).
+  - Reporter: **success**; the existing bot comment was updated in place to
+    "up to date", counts only ([run 51285131140](https://github.com/jegatheshsakthivelarunachalam/capstone_claude/actions/runs/51285131140)).
+  - Earlier, with the demo drift config, the sync check failed with exit 1 as
+    intended and the reporter posted the drift counts and patch link
+    ([run 51284474614](https://github.com/jegatheshsakthivelarunachalam/capstone_claude/actions/runs/51284474614),
+    [run 51284616010](https://github.com/jegatheshsakthivelarunachalam/capstone_claude/actions/runs/51284616010)).
+  - Details in `docs/verification.md` sections K to M.
 
 ## Known Limitations
 
-- **Large diff by construction:** this repository has no earlier history (`main`
-  holds only a stub README and `.gitignore`), so the diff shows the whole project
-  as added. "Changes Made" describes the changes relative to the ported
-  Copilot-era baseline, not relative to `main`.
-- **Not verified:** hosted GitHub Actions run of either workflow (the reporter's
-  artifact download, comment create/update, and permissions were exercised only
-  against mocks); Python 3.10 (the `tests.yml` matrix includes it); a live
-  Technical Profile run against GitHub; a dependency vulnerability audit
-  (`pip_audit` not installed, nothing installed); the mock-app drift demo was not
-  re-run.
+- **Large diff by construction:** this repository has no earlier history. `main`
+  holds a stub README and `.gitignore` plus the sync engine, packaging files, the
+  protected reporter, the protected config (no-drift mock app) and the
+  `docs/api.md` baseline, which the PR workflow needs on the default branch. The
+  PR diff therefore shows the rest of the project as added. "Changes Made"
+  describes the changes relative to the ported Copilot-era baseline, not
+  relative to `main`.
+- **Not verified:** a live Technical Profile run against GitHub; a dependency
+  vulnerability audit (`pip_audit` not installed, nothing installed); branch
+  protection requiring the API Documentation Sync check (repository settings
+  were not changed). The hosted `Tests`, sync, and reporter runs are now verified
+  (see Test Evidence). The hosted `withheld_unsafe` patch path was exercised only
+  in unit and Node tests.
 - A stale base with PR docs that already match the live API still fails the
   check (baseline drift) but produces no patch, because nothing is left to apply.
 - Credentialed fetching stays disabled in CI (no secrets or OIDC in the build
@@ -111,7 +125,10 @@ Run locally on Windows, Python 3.14.0, Node v24.15.0. Full record in
   generated Markdown.
 - [ ] Run `python -m unittest discover -s tests -v` (and on Python 3.10).
 - [ ] Confirm `src/doc_sync_capstone/` is unchanged.
-- [ ] Trigger the workflows on a test PR to verify the hosted reporter.
+- [ ] Review the hosted run results linked under Test Evidence (done on this
+  PR; re-check after further pushes).
+- [ ] Confirm that `.github/doc-sync.yml` on `main` (no demo drift) and the
+  `docs/api.md` baseline are what you want as the protected baseline.
 - [ ] Decide OQ-5, OQ-6 and OQ-7, or accept them as follow-ups.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

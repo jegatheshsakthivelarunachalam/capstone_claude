@@ -260,6 +260,37 @@ This closes the "hosted reporter not verified" item from sections F and K.
 protection requiring the check; a hosted run of the Technical Profile generator
 against GitHub.
 
+### M. No-drift configuration and passing hosted run (2026-12-23)
+
+`main` commit `5fec7fe` dropped `--demo-drift` from the startup command in
+`.github/doc-sync.yml` (only that line changed). The feature branch merged `main`
+(head `e0d1f31`), starting new runs.
+
+| Workflow | Run | Result |
+|---|---|---|
+| Tests (3.10, 3.14; push) | 51284976024 | pass |
+| Tests (3.10, 3.14; pull_request) | 51284985094 | pass |
+| API Documentation Sync | 51284985095 | **success** — steps 1–8 pass |
+| API Documentation Sync Reporter | 51285131140 | **success** |
+
+Sanitized report from the sync run: `baseline_has_drift: false`,
+`candidate_has_drift: false`, `has_drift: false`, `missing_facts: []`,
+`patch_status: "not_applicable"`, `path_count: 2`, `schema_count: 1`, all twelve
+change categories empty. Artifact `api-doc-sync-report` 488 B.
+
+The existing bot comment (id 7985167400) was **updated in place**, not
+duplicated: title "PR API documentation is up to date", counts only, `Patch: not
+applicable`, workflow-run link, no patch link.
+
+Together with sections K and L this verifies on a hosted runner: install, mock-app
+startup, fetch, drift detection (both a drift case and a no-drift case), artifact
+upload, and the protected reporter's create/update behavior.
+
+**Still not verified:** hosted `withheld_unsafe` patch behavior (covered by unit
+and Node tests only); branch protection requiring the check (settings unchanged);
+a hosted run of the Technical Profile generator against GitHub; dependency
+vulnerability audit (`pip_audit` not installed).
+
 ---
 
 # Earlier verification record (historical — before 2026-12-23)
