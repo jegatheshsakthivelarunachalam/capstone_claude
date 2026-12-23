@@ -123,7 +123,7 @@ Every task ends with the completion evidence listed; "run the suite" means
 | Item | Reason | Needed from user |
 |---|---|---|
 | T3, T4, T5 | OQ-8 resolved 2026-12-23; no longer blocked | None |
-| Create `.claude/hooks/` and `settings.json` (DR-14) | OQ-5 undecided; not an approved requirement | Decide: create hooks or amend the docs |
+| Create `.claude/hooks/` and `settings.json` (DR-14) | **Done 2026-12-23** on `feature/capstone-rubric-gaps` (OQ-5 resolved by user request) | None |
 | Remove `fetch_artifact.py` (DR-15) | OQ-6 undecided | Decide |
 | Rename artifact to `api-doc-sync-summary.json` | OQ-7 undecided | Decide; plan keeps `api-doc-sync-report.json` |
 | Comment-update condition | OQ-4 | `Not Found` in source |

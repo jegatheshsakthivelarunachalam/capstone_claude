@@ -9,7 +9,7 @@
   against [requirements.md](./requirements.md) §13–15 (FR-27 to FR-39, TP-*).
 - **Method:** code reading plus the checks in `docs/verification.md` §H.
   No git history exists, so the review is of the files as they now stand, not of a diff.
-- **Result:** **No blocking defects in the implemented changes.** The one Medium
+- **Result:** **No blocking defects in the implemented changes.** (Update 2026-12-23: CR-8 and CR-9/OQ-5 closed; CR-10 to CR-12 added.) The one Medium
   issue (CR-1) was fixed on 2026-12-23 after the review, at the user's direction.
   CR-2 to CR-4 were fixed afterwards. CR-5 to CR-9 (Low/Info) remain **unresolved**.
 
@@ -24,8 +24,11 @@
 | CR-5 | Low | Open (accepted by design) | The reporter validates change categories and counts but not the item types inside each list. Items are never rendered, and the report is capped at 10 MB, so there is no output risk; it is a validation looseness only. |
 | CR-6 | Info | Open | `main()` prints an explicit message for a missing baseline (FR-31/AC-S3) but not for a missing PR candidate document (`candidate_missing`); the reporter still titles it "PR API documentation missing". Not required by the approved text. |
 | CR-7 | Info | Open | AC-S5 (no secret in `startup_command`/argv) is covered only indirectly: the build workflow has no `secrets.`/`id-token`, and the lifecycle strips secret-shaped environment variables. No test inspects `startup_command` content. |
-| CR-8 | Info | Not verified | Dependency vulnerability audit was **not run**: `pip_audit` is not installed here and was not installed. Installed PyYAML is 6.0.5, within the declared `>=6.0.2,<7.0.0`. |
-| CR-9 | Info | Carried | Design-review items OQ-5 (missing `.claude/hooks`, `settings.json`), OQ-6 (unused `fetch_artifact.py`), OQ-7 (artifact filename) remain open and undecided. |
+| CR-8 | Info | **Resolved 2026-12-23** | Dependency vulnerability check run (see `docs/verification.md` section N). `pip_audit` is still not installed and was not installed; the public OSV database was queried for exact name/version pairs instead. **Runtime dependency `PyYAML` 6.0.5 (installed) and 6.0.2 (declared floor): 0 advisories.** Two other results are recorded as CR-10 and CR-11. |
+| CR-9 | Info | **OQ-5 resolved 2026-12-23** | OQ-5 (missing `.claude/hooks`, `settings.json`): `.claude/settings.json` plus `guard_bash.py`, `guard_write.py`, `run_tests.py` and the shared `hook_common.py` were added, with 69 tests in `tests/test_hooks.py`. OQ-6 (unused `fetch_artifact.py`) and OQ-7 (artifact filename) remain open and undecided. |
+| CR-10 | Low | Open | `pyproject.toml` declares `requires = ["setuptools>=69", "wheel"]`. The floor `setuptools 69.0.0` has **7 OSV advisory IDs** (4 distinct: GHSA-5rjg-fvgr-3xxf, GHSA-cx63-2mw6-8hw5, GHSA-h35f-9h28-mq5c, GHSA-xmj3-9gf7-h52w; highest fixed version listed 84.1.0). Build isolation normally installs the newest setuptools, so the exposure is the allowed floor, not an observed install. Not changed: raising the floor needs a check that it supports Python 3.10 (the CI matrix). `wheel` has no floor and was not queried. |
+| CR-11 | Info | Open | The project virtualenv has `pip 25.2` with **12 OSV advisory IDs** (6 distinct GHSA, each with a PYSEC alias; highest fixed version listed 26.2.0). pip is a tool in the local environment, not a declared project dependency. Not changed: upgrading the local environment was not requested. |
+| CR-12 | Info | Open | The guard hooks are a best-effort convenience, not a security boundary: they inspect command and write text and can be bypassed by indirection they cannot see. As documented in `docs/SDLC-GUIDE.md` they **deny** `git push`, so a push must be run by the user (`! git push ...`). Credential-shaped content in `tests/` is an *ask*, not a denial, because the suite seeds fake secrets. The `git push` deny was observed firing in the live session that created the hooks (see `docs/verification.md` section N); the other hook paths were verified by tests only. |
 
 ## Checklist
 

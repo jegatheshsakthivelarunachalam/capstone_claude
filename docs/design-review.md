@@ -323,7 +323,7 @@ AC-S3 expects a clear "baseline is missing" message from the CLI.
 **Mitigation:** correct the architecture (done, A10) and, at implementation,
 print an explicit stderr message for the missing case or call `load_baseline`.
 
-### DR-14 — Required guard hooks and `settings.json` are absent (High for process)
+### DR-14 — Required guard hooks and `settings.json` are absent (High for process) — **RESOLVED 2026-12-23**
 
 `CLAUDE.md` and `docs/SDLC-GUIDE.md` state that guard hooks
 (`guard_bash.py`, `guard_write.py`, `run_tests.py`) are wired in
@@ -401,7 +401,7 @@ workflow is not a fully trusted boundary (README, FR-34). No change proposed.
 
 ## R7. Open Questions
 
-- **OQ-5:** DR-14 — create `.claude/hooks/` and `settings.json`, or amend the docs?
+- **OQ-5:** DR-14 — create `.claude/hooks/` and `settings.json`, or amend the docs? **Resolved 2026-12-23 (user request, PR on `feature/capstone-rubric-gaps`):** the hooks were created; see `docs/code-review.md` CR-9 and `docs/verification.md` section N.
 - **OQ-6:** DR-15 — remove `fetch_artifact.py` (unused) at implementation?
 - **OQ-7:** Canonical artifact filename (`api-doc-sync-report.json` in code vs
   `api-doc-sync-summary.json` in architecture §6.5).

@@ -291,6 +291,69 @@ and Node tests only); branch protection requiring the check (settings unchanged)
 a hosted run of the Technical Profile generator against GitHub; dependency
 vulnerability audit (`pip_audit` not installed).
 
+### N. Guard hooks (OQ-5) and dependency vulnerability check (2026-12-23)
+
+Branch `feature/capstone-rubric-gaps`, created from `main` (`18ff7d2`).
+
+**Hooks added (OQ-5 / DR-14):** `.claude/settings.json`, `.claude/hooks/hook_common.py`,
+`guard_bash.py`, `guard_write.py`, `run_tests.py`; tests in `tests/test_hooks.py`.
+
+| Command / action | Actual result |
+|---|---|
+| `python -m unittest tests.test_hooks` | `Ran 69 tests` … `OK` |
+| `python -m unittest discover -s tests -v` | `Ran 293 tests in 11.264s` … `OK`, exit 0 (224 before + 69 new) |
+| `python -m unittest discover -s tests/integration -v` | `Ran 7 tests` … `OK` |
+| `python -m compileall -q src tests .claude/hooks` | exit 0 |
+| PyYAML `safe_load` of the four workflow/config files; `json.load` of `.claude/settings.json` | `YAML and settings.json valid` |
+| `git diff --stat main -- src/doc_sync_capstone` | empty — Technical Profile generator unchanged |
+| Manual smoke through real subprocesses (stdin JSON) | `git push origin x` → deny; `git commit -m "push it"` → ask; `ls -la` → allow; `echo $GH_TOKEN` → deny; write to `/p/.env` → deny |
+
+Behavior covered by the tests: push, force/hard-reset, secret arguments and
+assignments, token-shaped strings, printing token variables, environment dumps,
+nested `bash -c`, heredoc bodies ignored, quoted text not mistaken for commands,
+deny-over-ask precedence, reasons never contain the matched secret, `.env` and
+protected-file rules, tests/-fixture ask rule, failing-suite feedback
+(`{"decision": "block", ...}`), timeout handling, and that `settings.json`
+references existing scripts using `$CLAUDE_PROJECT_DIR`.
+
+**Observed in the live session (one event).** After `.claude/settings.json` was
+written, a Bash call that included `git push` was rejected before running with:
+`PreToolUse:Bash hook error: git push is blocked by the project guard (CLAUDE.md:
+never push without explicit user approval). Ask the user to run it themselves with
+`! git push ...`.` Nothing in that call ran (the commit in the same command did not
+happen; `git status` afterwards showed the changes still staged and `HEAD` unchanged
+at `18ff7d2`). So the hooks became active in the running session without a restart,
+and `guard_bash`'s deny path works through Claude Code's own shell on Windows,
+including the `python "$CLAUDE_PROJECT_DIR/..."` command line. An earlier
+`git add -A` in the same session ran without a prompt *before* the guard became
+active, so it is not evidence either way for the `ask` path.
+
+**Not verified live:** `guard_write` (deny/ask on real Write/Edit calls), the
+`ask` prompts (`git commit`, `git add`, `gh pr create`), and `run_tests` firing after
+a real edit. Those are covered by the unit tests and subprocess smoke tests above.
+
+**Dependency vulnerability check (closes CR-8).** `pip_audit` is not installed and
+was not installed. Instead, the public OSV database (`https://api.osv.dev`) was
+queried with exact package name and version only (`querybatch` and `query`), and
+advisory details were read from `/v1/vulns/<id>`. The responses were treated as
+untrusted data; only IDs, aliases, summaries and fixed versions were read. Package
+list from `python -m pip list --format=freeze` (the project virtualenv):
+`api-doc-sync==0.1.0`, `pip==25.2`, `PyYAML==6.0.5`.
+
+| Source | Package == version | Advisories (OSV) |
+|---|---|---|
+| `requirements.txt` / `pyproject.toml` runtime dependency, installed | `PyYAML==6.0.5` | **0** |
+| declared floor `PyYAML>=6.0.2,<7.0.0` | `PyYAML==6.0.2` | **0** |
+| `pyproject.toml` `[build-system]` floor `setuptools>=69` | `setuptools==69.0.0` | **7 IDs** (GHSA-5rjg-fvgr-3xxf, GHSA-cx63-2mw6-8hw5, GHSA-h35f-9h28-mq5c, GHSA-xmj3-9gf7-h52w plus PYSEC aliases); highest fixed version listed 84.1.0 |
+| local virtualenv tool | `pip==25.2` | **12 IDs** (6 GHSA with PYSEC aliases, e.g. GHSA-4xh5-x5gv-qwph fixed in 25.3, GHSA-58qw-9mgm-455v fixed in 26.1); highest fixed version listed 26.2.0 |
+
+Reading: the **runtime dependency is clean**. The two findings are the build-system
+floor (CR-10, nothing changed) and the local pip (CR-11, not a project
+dependency). Limits of the check: it covers only versions queried (not the version
+CI resolves on each run); `wheel` has no floor and was not queried; OSV coverage is
+only as current as its database on 2026-12-23; the transitive closure of PyYAML is
+empty (it has no dependencies), so nothing else was queried.
+
 ---
 
 # Earlier verification record (historical — before 2026-12-23)

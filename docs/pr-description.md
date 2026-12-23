@@ -2,133 +2,92 @@
 
 ## Summary
 
-Closes the gaps found in design review for API Documentation Sync: the JSON
-report now carries baseline and candidate change detail and a bounded
-`patch_status` instead of a stale temp path, and the existing rule that a missing
-(`Not Found`) fact fails the check is now a documented requirement (FR-37) with
-tests. The suggested patch now diffs the PR's `docs/api.md`
-against the live API, and the protected reporter posts per-category counts only
-and links the patch only when it was published. The Technical Profile Generator
-is unchanged and gains tests only.
+Closes two capstone rubric gaps. OQ-5: the guard hooks that `CLAUDE.md` and
+`docs/SDLC-GUIDE.md` describe now exist (`.claude/settings.json` plus three hook
+scripts and a shared helper), with 69 tests. A dependency vulnerability check was
+run and recorded: the runtime dependency `PyYAML` is clean, and two findings
+elsewhere (the `setuptools>=69` build floor and the local `pip`) are documented,
+not changed.
 
 ## Changes Made
 
-- **Report contract (`src/api_doc_sync/cli.py`):** add `baseline_changes`
-  (baseline added/removed/modified detail) next to the existing `changes`
-  (candidate detail); replace `patch_path` with `patch_status`
-  (`published` / `withheld_unsafe` / `not_applicable`). **Breaking for anything
-  reading `patch_path`** from the JSON report.
-- **Patch base (`cli.py`):** the suggested patch is the diff from the PR's
-  `docs/api.md` to the generated documentation (full generated text if the PR has
-  no `docs/api.md`). The patch text is computed once in `run()` and written by
-  `main()`.
-- **Missing facts (FR-37):** behavior unchanged (already exit 1); now specified
-  and tested.
-- **Missing baseline:** `main()` prints `Committed docs/api.md baseline is missing.`
-  to stderr; the exit code is still 1.
-- **`src/api_doc_sync/github_report.py`:** add `classify_patch()` to derive the
-  patch status.
-- **Reporter (`.github/workflows/api-doc-sync-report.yml`):** validate the new
-  keys, `patch_status` values and change categories; show added/removed/modified
-  **counts** for baseline and candidate (no names); link the patch only when
-  `published`; say so when it was withheld; reject the old `patch_path` key.
-- **Cleanup:** remove an unused temporary-directory block in `cli.run`.
-- **Tests (+48 since the 176-test baseline):** missing-facts blocking, report
-  detail, patch status and patch base, missing-baseline message, drift detail for
-  removed/modified categories, JSON report redaction, no secrets/OIDC and no
-  commit/push in the workflows, and Technical Profile CLI error paths. A new
-  Node-driven test runs the reporter's real script against mocked GitHub objects
-  (`test_reporter_script.py`, `reporter_harness.js`; skipped if `node` is absent).
-- **Docs:** requirements §13–15 (FR-27 to FR-39, TP baseline), architecture
-  addendum A1–A10, design review addendum, implementation plan, code review, and
-  verification record, each with the decisions and open questions.
-- **Not changed:** `src/doc_sync_capstone/` (hash-verified), `api-doc-sync.yml`,
-  `fetch_artifact.py`, dependencies.
+- **`.claude/settings.json`:** wires `PreToolUse` hooks for Bash and for
+  Write/Edit/MultiEdit/NotebookEdit, and a `PostToolUse` hook for edits.
+- **`.claude/hooks/guard_bash.py`:** denies `git push`, force/hard resets
+  (`reset --hard`, forced `clean`/`checkout`), secrets on the command line,
+  printing token variables, environment dumps and `gh auth token`; asks before
+  `git commit`, `git add`, `gh pr create` and `gh pr merge`.
+- **`.claude/hooks/guard_write.py`:** denies credential-shaped content and `.env`
+  writes; asks before editing CODEOWNERS, the doc-sync workflows/config and
+  `security.py`; credential-shaped content under `tests/` is an *ask* because the
+  suite seeds fake secrets.
+- **`.claude/hooks/run_tests.py`:** runs the unit suite after a Python edit under
+  `src/` or `tests/` and feeds failures back.
+- **`.claude/hooks/hook_common.py`:** shared token shapes, payload parsing and
+  decision output.
+- **`tests/test_hooks.py`:** 69 tests covering every function, the real scripts
+  as subprocesses, and `settings.json` wiring. Fake credentials are built at
+  runtime so no secret-shaped literal is committed.
+- **Docs:** `docs/verification.md` section N (hooks and the dependency check),
+  `docs/code-review.md` (CR-8 and CR-9 closed; CR-10 to CR-12 added),
+  `docs/design-review.md` (DR-14/OQ-5 resolved), `docs/impl-plan.md`,
+  `docs/SDLC-GUIDE.md` (actual hook behavior), `CHANGELOG.md`.
+- **Not changed:** `src/`, the workflows, `pyproject.toml`, `requirements.txt`,
+  and `src/doc_sync_capstone/` (verified unchanged against `main`).
 
 ## Test Evidence
 
-Run locally on Windows, Python 3.14.0, Node v24.15.0. Full record in
-`docs/verification.md` (sections E, H, I, J).
+Local run, Windows, Python 3.14.0 (full record in `docs/verification.md`
+section N):
 
-- `python -m unittest discover -s tests -v` — `Ran 224 tests in 5.240s` … `OK`
-  (176 before this work).
+- `python -m unittest tests.test_hooks` — `Ran 69 tests` … `OK`.
+- `python -m unittest discover -s tests -v` — `Ran 293 tests in 11.264s` … `OK`
+  (224 before this branch).
 - `python -m unittest discover -s tests/integration -v` — `Ran 7 tests` … `OK`.
-- `python -m compileall -q src tests` — exit 0.
-- PyYAML `safe_load` of `api-doc-sync.yml`, `api-doc-sync-report.yml`,
-  `tests.yml`, `doc-sync.yml` — `YAML valid`.
-- `sha256sum src/doc_sync_capstone/*.py` compared with the pre-change hashes —
-  identical.
-- Reporter script run under Node against 11 mock reports; a manual mutation of
-  the patch-link condition made 2 tests fail, and restoring it made them pass.
-- Generated Markdown from an OpenAPI 3.1 document seeded with a token,
-  `token=`, `Bearer`, `password:` values and an external `$ref`: `Not Found`
-  rendered for missing facts, no seeded secret or external host in the Markdown
-  or its decoded metadata block.
-- **Hosted GitHub Actions (PR #1, head `e0d1f31`):**
-  - Tests: `unit-tests (3.10)` and `unit-tests (3.14)` **pass**, `Ran 224 tests` …
-    `OK` on both ([run 51284985094](https://github.com/jegatheshsakthivelarunachalam/capstone_claude/actions/runs/51284985094)).
-  - API Documentation Sync: **pass** — no baseline or candidate drift, no missing
-    facts, `patch_status: not_applicable`
-    ([run 51284985095](https://github.com/jegatheshsakthivelarunachalam/capstone_claude/actions/runs/51284985095)).
-  - Reporter: **success**; the existing bot comment was updated in place to
-    "up to date", counts only ([run 51285131140](https://github.com/jegatheshsakthivelarunachalam/capstone_claude/actions/runs/51285131140)).
-  - Earlier, with the demo drift config, the sync check failed with exit 1 as
-    intended and the reporter posted the drift counts and patch link
-    ([run 51284474614](https://github.com/jegatheshsakthivelarunachalam/capstone_claude/actions/runs/51284474614),
-    [run 51284616010](https://github.com/jegatheshsakthivelarunachalam/capstone_claude/actions/runs/51284616010)).
-  - Details in `docs/verification.md` sections K to M.
+- `python -m compileall -q src tests .claude/hooks` — exit 0; YAML and
+  `settings.json` parse.
+- Subprocess smoke test of the real hook scripts: `git push origin x` → deny;
+  `git commit -m "push it"` → ask; `ls -la` → allow; `echo $GH_TOKEN` → deny; a
+  write to `.env` → deny.
+- **Dependency check** (OSV queried by exact name and version; `pip_audit` not
+  installed, nothing installed): `PyYAML==6.0.5` **0 advisories**;
+  `PyYAML==6.0.2` (declared floor) **0**; `setuptools==69.0.0` (build floor)
+  **7 IDs**; `pip==25.2` (local venv) **12 IDs**.
+- **CI link:** not available at the time this description was written; see the PR
+  checks and the follow-up comment.
 
 ## Known Limitations
 
-- **Large diff by construction:** this repository has no earlier history. `main`
-  holds a stub README and `.gitignore` plus the sync engine, packaging files, the
-  protected reporter, the protected config (no-drift mock app) and the
-  `docs/api.md` baseline, which the PR workflow needs on the default branch. The
-  PR diff therefore shows the rest of the project as added. "Changes Made"
-  describes the changes relative to the ported Copilot-era baseline, not
-  relative to `main`.
-- **Not verified:** a live Technical Profile run against GitHub; a dependency
-  vulnerability audit (`pip_audit` not installed, nothing installed); branch
-  protection requiring the API Documentation Sync check (repository settings
-  were not changed). The hosted `Tests`, sync, and reporter runs are now verified
-  (see Test Evidence). The hosted `withheld_unsafe` patch path was exercised only
-  in unit and Node tests.
-- A stale base with PR docs that already match the live API still fails the
-  check (baseline drift) but produces no patch, because nothing is left to apply.
-- Credentialed fetching stays disabled in CI (no secrets or OIDC in the build
-  job); credential isolation for PR-controlled code is unresolved (DR-08).
-- The PR-visible build workflow is not a fully trusted boundary; require the
-  check and maintainer review of workflow changes.
-- No test inspects `startup_command` content for secrets (AC-S5 covered only
-  indirectly). No explicit message exists for a missing PR `docs/api.md`.
-- The reporter validates change categories and counts, not item types inside
-  the lists (never rendered; 10 MB cap).
-- Open decisions: `.claude/hooks` and `settings.json` referenced by `CLAUDE.md`
-  do not exist (OQ-5); `fetch_artifact.py` appears unused (OQ-6); artifact
-  filename `api-doc-sync-report.json` vs the architecture's
-  `api-doc-sync-summary.json` (OQ-7). Patient API 4xx/5xx and business rules
-  remain `Not Found`.
-- The project is not a git repository here, so this description was written from
-  the session's change record and file timestamps, not from `git diff`.
+- **Only one hook path was observed live.** After the hooks were written, the
+  `guard_bash` deny for `git push` fired in the same Claude Code session (it
+  blocked this branch's own push, so the push was run by the user). The other
+  paths (`guard_write`, the `ask` prompts, `run_tests`) are verified by unit tests
+  and subprocess smoke tests only.
+- The hooks are a best-effort guard, not a security boundary; they can be bypassed
+  by indirection they cannot see. `git push` is denied by design, so pushes are
+  run by the user (`! git push ...`).
+- CR-10: the `setuptools>=69` floor admits versions with known advisories
+  (highest fix listed: 84.1.0). Build isolation normally installs the newest
+  version. Not changed because raising the floor needs a Python 3.10 support
+  check. `wheel` has no floor and was not queried.
+- CR-11: the local virtualenv's `pip 25.2` has 12 advisory IDs (highest fix listed:
+  26.2.0). It is a local tool, not a declared dependency, and was not upgraded.
+- The vulnerability check depends on the OSV database as of 2026-12-23 and
+  covers the versions queried, not whatever CI resolves on each run.
+- Still open from earlier: OQ-6 (`fetch_artifact.py`), OQ-7 (artifact filename),
+  CR-5 to CR-7, Patient API 4xx/5xx and business rules.
 
 ## Reviewer Checklist
 
-- [ ] Confirm FR-27 to FR-39 and TP-* in `docs/requirements.md` §13–15 match the
-  behavior.
-- [ ] Check that anything consuming the JSON report no longer expects
-  `patch_path` (now `patch_status`).
-- [ ] Review the reporter script changes in `api-doc-sync-report.yml`: key
-  allow-list, category validation, counts-only comment, patch link condition.
-- [ ] Confirm the patch base (PR docs → live API) is the behavior you want.
-- [ ] Confirm missing facts blocking the check (FR-37) is acceptable.
-- [ ] Verify missing facts render as `Not Found` and secrets are redacted in the
-  generated Markdown.
-- [ ] Run `python -m unittest discover -s tests -v` (and on Python 3.10).
-- [ ] Confirm `src/doc_sync_capstone/` is unchanged.
-- [ ] Review the hosted run results linked under Test Evidence (done on this
-  PR; re-check after further pushes).
-- [ ] Confirm that `.github/doc-sync.yml` on `main` (no demo drift) and the
-  `docs/api.md` baseline are what you want as the protected baseline.
-- [ ] Decide OQ-5, OQ-6 and OQ-7, or accept them as follow-ups.
+- [ ] Confirm the hook rules match `docs/SDLC-GUIDE.md` and `CLAUDE.md`, including
+  the decision to deny (not ask) on `git push`.
+- [ ] Review `guard_bash.py` and `guard_write.py` for false positives that would
+  block normal work, and for bypasses you care about.
+- [ ] Check `.claude/settings.json` and try the hooks in a fresh Claude Code
+  session (the `guard_bash` push deny was already seen firing once).
+- [ ] Run `python -m unittest discover -s tests -v` (293 tests).
+- [ ] Decide on CR-10 (raise the `setuptools` floor?) and CR-11 (upgrade local
+  `pip`?).
+- [ ] Confirm `src/doc_sync_capstone/` and the workflows are unchanged.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
