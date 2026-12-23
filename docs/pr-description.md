@@ -69,6 +69,10 @@ Run locally on Windows, Python 3.14.0, Node v24.15.0. Full record in
 
 ## Known Limitations
 
+- **Large diff by construction:** this repository has no earlier history (`main`
+  holds only a stub README and `.gitignore`), so the diff shows the whole project
+  as added. "Changes Made" describes the changes relative to the ported
+  Copilot-era baseline, not relative to `main`.
 - **Not verified:** hosted GitHub Actions run of either workflow (the reporter's
   artifact download, comment create/update, and permissions were exercised only
   against mocks); Python 3.10 (the `tests.yml` matrix includes it); a live
