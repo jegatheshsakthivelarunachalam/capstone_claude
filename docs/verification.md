@@ -199,6 +199,34 @@ tempfile` removed), `.github/workflows/api-doc-sync-report.yml`
 Not re-verified: hosted GitHub Actions run, Python 3.10, live GitHub profile run,
 dependency audit.
 
+### K. Hosted GitHub Actions results (PR #1, checked 2026-12-23)
+
+Repository `jegatheshsakthivelarunachalam/capstone_claude`, pull request #1,
+head `feature/api-doc-sync-review-fixes`, base `main` (stub). Retrieved with
+`gh run list`, `gh pr checks 1`, `gh run view`, and the job logs.
+
+| Workflow | Event | Result |
+|---|---|---|
+| Tests / unit-tests (3.10) | pull_request, push | **pass** — `Ran 224 tests in 5.490s`, `OK` (PR run) |
+| Tests / unit-tests (3.14) | pull_request, push | **pass** — `Ran 224 tests in 3.456s`, `OK` (PR run) |
+| API Documentation Sync | pull_request | **failed** at step 6 "Install protected dependencies and engine"; step 7 (fetch and analyze) skipped |
+| API Documentation Sync Reporter | workflow_run | **did not run** |
+
+Cause of the sync failure (from the log): the workflow checks out the sync engine
+from the default branch, which is the stub `main`, so
+`Could not open requirements file: 'requirements.txt'` and `neither 'setup.py'
+nor 'pyproject.toml' found`. This is a bootstrap consequence of the stub-`main`
+structure, not a code or test failure. The reporter lives only on the feature
+branch and `workflow_run` runs from the default branch, so it could not trigger.
+
+The Node-driven reporter tests ran and passed on both Python versions. This
+closes the earlier "Python 3.10 not verified" item.
+
+**Still not verified:** hosted execution of the sync CLI against a live
+application, the drift check, artifact upload, and the protected reporter
+(comment create/update and permissions). These need the engine and reporter on
+`main` (see the options posted on the PR).
+
 ---
 
 # Earlier verification record (historical — before 2026-12-23)
