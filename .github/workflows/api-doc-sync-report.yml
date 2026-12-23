@@ -1,0 +1,274 @@
+name: API Documentation Sync Reporter
+
+on:
+  workflow_run:
+    workflows: ["API Documentation Sync"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Download the completed build report
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: api-doc-sync-report
+          path: report
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Create or update summary-only PR comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const { owner, repo } = context.repo;
+            const run = context.payload.workflow_run;
+            const pullRequests = Array.isArray(run.pull_requests)
+              ? run.pull_requests
+              : [];
+            const pullRequest = pullRequests.find(
+              item => Number.isSafeInteger(item.number) && item.number > 0
+            );
+
+            if (!pullRequest) {
+              throw new Error("The completed workflow run has no associated pull request.");
+            }
+
+            const categoryCount = value => {
+              if (Array.isArray(value)) {
+                return value.length;
+              }
+              if (value !== null && typeof value === "object") {
+                return Object.values(value).reduce(
+                  (total, item) =>
+                    total + (Array.isArray(item) ? item.length : 0),
+                  0
+                );
+              }
+              return 0;
+            };
+
+            const reportPath = "report/api-doc-sync-report.json";
+            let report = null;
+            let reportInvalid = true;
+
+            if (fs.existsSync(reportPath)) {
+              try {
+                const stat = fs.statSync(reportPath);
+
+                if (stat.size <= 10 * 1024 * 1024) {
+                  const parsed = JSON.parse(fs.readFileSync(reportPath, "utf8"));
+
+                  const expectedKeys = [
+                    "baseline_changes",
+                    "baseline_has_drift",
+                    "candidate_has_drift",
+                    "candidate_missing",
+                    "changes",
+                    "changed_facts",
+                    "has_drift",
+                    "missing_baseline",
+                    "missing_facts",
+                    "patch_status",
+                    "path_count",
+                    "schema_count"
+                  ];
+
+                  const actualKeys = Object.keys(parsed).sort();
+                  const allowedKeys = [...expectedKeys].sort();
+
+                  const isObject =
+                    parsed !== null &&
+                    typeof parsed === "object" &&
+                    !Array.isArray(parsed);
+
+                  const validStrings = (items, maxItems, maxLength) =>
+                    Array.isArray(items) &&
+                    items.length <= maxItems &&
+                    items.every(
+                      item => typeof item === "string" && item.length <= maxLength
+                    );
+
+                  const validCount = (value, max) =>
+                    Number.isSafeInteger(value) &&
+                    value >= 0 &&
+                    value <= max;
+
+                  const changeCategories = [
+                    "added_paths", "removed_paths", "modified_paths",
+                    "added_operations", "removed_operations", "modified_operations",
+                    "added_schemas", "removed_schemas", "modified_schemas",
+                    "added_schema_fields", "removed_schema_fields", "modified_schema_fields"
+                  ];
+
+                  const validChanges = value =>
+                    value !== null &&
+                    typeof value === "object" &&
+                    !Array.isArray(value) &&
+                    Object.keys(value).every(key => changeCategories.includes(key)) &&
+                    Object.values(value).every(
+                      item => item !== null && typeof item === "object"
+                    ) &&
+                    Object.values(value).every(
+                      item => categoryCount(item) <= 100000
+                    );
+
+                  if (
+                    isObject &&
+                    JSON.stringify(actualKeys) === JSON.stringify(allowedKeys) &&
+                    typeof parsed.baseline_has_drift === "boolean" &&
+                    typeof parsed.candidate_has_drift === "boolean" &&
+                    typeof parsed.candidate_missing === "boolean" &&
+                    typeof parsed.has_drift === "boolean" &&
+                    parsed.has_drift ===
+                      (parsed.baseline_has_drift || parsed.candidate_has_drift) &&
+                    typeof parsed.missing_baseline === "boolean" &&
+                    validStrings(parsed.changed_facts, 16, 128) &&
+                    validStrings(parsed.missing_facts, 100000, 2048) &&
+                    validCount(parsed.path_count, 500) &&
+                    validCount(parsed.schema_count, 500) &&
+                    validChanges(parsed.changes) &&
+                    validChanges(parsed.baseline_changes) &&
+                    ["published", "withheld_unsafe", "not_applicable"].includes(
+                      parsed.patch_status
+                    ) &&
+                    !(parsed.has_drift && run.conclusion === "success") &&
+                    !(parsed.candidate_missing && run.conclusion === "success") &&
+                    !(parsed.missing_baseline && run.conclusion === "success") &&
+                    !(parsed.missing_facts.length > 0 && run.conclusion === "success")
+                  ) {
+                    report = parsed;
+                    reportInvalid = false;
+                  }
+                }
+              } catch (error) {
+                core.warning("The API documentation report artifact could not be validated.");
+              }
+            }
+
+            const runId = run.id;
+            let artifactUrl = null;
+
+            const artifacts = await github.rest.actions.listWorkflowRunArtifacts({
+              owner,
+              repo,
+              run_id: runId,
+              per_page: 100
+            });
+
+            const artifact = artifacts.data.artifacts.find(
+              item => item.name === "api-doc-sync-report" && !item.expired
+            );
+
+            if (artifact && report && report.patch_status === "published") {
+              artifactUrl =
+                `${context.serverUrl}/${owner}/${repo}/actions/runs/${runId}/artifacts/${artifact.id}`;
+            }
+
+            const countLine = (label, changes) => {
+              const counts = (kind, entity) =>
+                `${kind} ${categoryCount(changes && changes[`${kind}_${entity}`])}`;
+              const group = (name, entity) =>
+                `${name}: ${["added", "removed", "modified"]
+                  .map(kind => counts(kind, entity))
+                  .join(", ")}`;
+              return `- ${label} changes - ${[
+                group("paths", "paths"),
+                group("operations", "operations"),
+                group("schemas", "schemas"),
+                group("schema fields", "schema_fields")
+              ].join("; ")}`;
+            };
+
+            const patchLine = !report
+              ? "- Patch: unknown"
+              : report.patch_status === "published"
+              ? "- Patch: available"
+              : report.patch_status === "withheld_unsafe"
+              ? "- Patch: withheld because it could not be safely sanitized"
+              : "- Patch: not applicable";
+
+            const marker = "<!-- api-doc-sync-drift -->";
+
+            const statusTitle = reportInvalid
+              ? "## API documentation report unavailable or invalid"
+              : report.missing_baseline
+              ? "## API documentation baseline missing"
+              : report.candidate_missing
+              ? "## PR API documentation missing"
+              : report.has_drift
+              ? "## PR API documentation drift detected"
+              : report.missing_facts.length > 0
+              ? "## PR API documentation is incomplete"
+              : run.conclusion === "success"
+              ? "## PR API documentation is up to date"
+              : "## API documentation check failed";
+
+            const body = [
+              marker,
+              statusTitle,
+              `- Trusted baseline drift: ${report ? (report.baseline_has_drift ? "Yes" : "No") : "Unknown"}`,
+              `- Changed fact groups: ${report ? report.changed_facts.length : 0}`,
+              `- Paths: ${report ? report.path_count : 0}`,
+              `- Schemas: ${report ? report.schema_count : 0}`,
+              `- Missing facts: ${report ? report.missing_facts.length : 0}`,
+              ...(report
+                ? [
+                    countLine("Baseline", report.baseline_changes),
+                    countLine("Candidate", report.changes)
+                  ]
+                : []),
+              patchLine,
+              `[Workflow run](${context.serverUrl}/${owner}/${repo}/actions/runs/${runId})`
+            ];
+
+            if (artifactUrl) {
+              body.push(`[Suggested patch](${artifactUrl})`);
+            }
+
+            const comments = await github.paginate(
+              github.rest.issues.listComments,
+              { owner, repo, issue_number: pullRequest.number, per_page: 100 }
+            );
+
+            const existing = comments.find(
+              comment =>
+                comment.user &&
+                comment.user.login === "github-actions[bot]" &&
+                comment.body &&
+                comment.body.includes(marker)
+            );
+
+            const bodyText = body.join("\n");
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existing.id,
+                body: bodyText
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: pullRequest.number,
+                body: bodyText
+              });
+            }
+
+            if (reportInvalid) {
+              core.setFailed("The API documentation summary artifact is missing or invalid.");
+            }
