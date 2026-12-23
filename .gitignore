@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+
+# Virtual environments and tool caches
+.venv/
+.pytest_cache/
+
+# Generated documentation sync artifacts
+/build/
+*.egg-info/
