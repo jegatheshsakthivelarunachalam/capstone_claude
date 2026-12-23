@@ -371,6 +371,16 @@ application fixture) match the pre-merge result. Lines such as `{"has_drift":
 false}` and `Technical Profile generated.` in the full-suite output come from
 tests that exercise the apps; they are not errors.
 
+**Re-run at `873c8c6`** (`main` after PR #3 merged; PR #3 only added this section):
+
+| Command | Result |
+|---|---|
+| `python -m unittest discover -s tests -v` | `Ran 293 tests in 11.098s` (about 11.1s), **OK**, exit 0 |
+
+The `{"has_drift": false}` and `Technical Profile generated.` lines printed at the
+end of that run are expected output from tests that exercise the apps; they are
+not errors. The integration suite was not re-run at `873c8c6`.
+
 Not run on `main`: hosted CI for the merge commit itself (hosted results were
 checked only for the PR branch, section N and the PR #2 comments), and the
 `compileall` and YAML/JSON validation checks.
