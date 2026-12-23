@@ -26,9 +26,11 @@ Ported from the GitHub Copilot capstone. Run the commands in order inside Claude
 
 ## Hooks (guardrails)
 
-- `guard_bash.py`: denies `git push`, force/hard-reset, secrets on the command line, printing token env vars; asks before `git commit/add` and `gh pr create`.
-- `guard_write.py`: denies credentials in written content and `.env` files; asks before editing CODEOWNERS, doc-sync workflows/config, `security.py`.
+- `guard_bash.py`: denies `git push`, force/hard-reset (`git reset --hard`, forced `clean`/`checkout`), secrets on the command line, printing token env vars, `gh auth token`; asks before `git commit/add` and `gh pr create/merge`.
+- `guard_write.py`: denies credentials in written content and `.env` files; asks before editing CODEOWNERS, doc-sync workflows/config, `security.py`. Credential-shaped content under `tests/` is an *ask* (fake fixtures).
 - `run_tests.py`: runs the unit suite after any `src/` or `tests/` Python edit and feeds failures back.
+- `hook_common.py`: shared helpers (token shapes, payload parsing, decision JSON).
+- Wired in `.claude/settings.json` (`PreToolUse` for Bash and write tools, `PostToolUse` for edits). In the session that created them they took effect without a restart; a fresh session reads them at start. They are a best-effort guard, not a security boundary. Because `git push` is denied, the user runs pushes with `! git push ...`. Tests: `tests/test_hooks.py`.
 
 ## Notes
 

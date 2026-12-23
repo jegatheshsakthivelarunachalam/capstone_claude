@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Added (capstone rubric gaps)
+
+- Claude Code guard hooks (`.claude/settings.json`, `.claude/hooks/`): block
+  `git push`, force/hard resets, secrets on the command line and in written
+  files, and `.env` writes; ask before commit/add/PR actions and edits to the API
+  sync security controls; run the unit suite after Python edits. 69 new tests.
+- Dependency vulnerability check recorded in `docs/verification.md` and
+  `docs/code-review.md`: `PyYAML` clean; findings for the `setuptools>=69`
+  build floor and the local `pip` (no changes made).
+
 ### Changed
 
 - API Documentation Sync: the JSON report adds `baseline_changes` and replaces
