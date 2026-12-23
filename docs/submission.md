@@ -3,7 +3,7 @@
 ## 1. Repository
 
 - Repository: https://github.com/jegatheshsakthivelarunachalam/capstone_claude
-- Final `main` commit: `3bb0c63` ("Record full test run on main at 873c8c6 in verification.md")
+- Final `main` commit: `7f93271` ("Add capstone submission summary"; this file's first version)
 
 ## 2. Pull request evidence trail
 
