@@ -1,3 +1,4 @@
+# Demo round 2: no drift (temporary, do not merge)
 startup_command: "python tests/integration/mock_app.py --port 8000 --mode success"
 openapi_url: "http://127.0.0.1:8000/openapi.json"
 output_path: "docs/api.md"
