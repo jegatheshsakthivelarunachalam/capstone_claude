@@ -20,7 +20,7 @@ The primary source of requirements for this project is the following Confluence 
 - **Source System:** EPAM Knowledge Base (Confluence)
 - **Page Title:** Automated API Documentation Synchronization
 - **Page ID:** 3024974607
-- **Confluence URL:** https://kb.epam.com/spaces/~jegatheshsakthivel_arunachalam@epam.com/pages/3024974607/Automated+API+Documentation+Synchronization
+- **Confluence URL:** [REDACTED: internal knowledge-base URL]
 
 ## MCP Integration
 

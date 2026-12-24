@@ -13,7 +13,7 @@
 - **Source system:** EPAM Knowledge Base (Confluence)
 - **Source page title:** Automated API Documentation Synchronization
 - **Source page ID:** `3024974607`
-- **Source URL:** https://kb.epam.com/spaces/~jegatheshsakthivel_arunachalam@epam.com/pages/3024974607/Automated+API+Documentation+Synchronization
+- **Source URL:** [REDACTED: internal knowledge-base URL]
 - **Retrieval date:** 2026-12-07
 - **Source version observed:** 1
 - **Human approval:** Reconciled requirements approved 2026-12-07.
