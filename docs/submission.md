@@ -15,6 +15,8 @@
 
 The follow-up commit `3bb0c63` (section O re-run record) was committed directly to `main` at the user's request.
 
+PR #4 was a demo-only draft PR, **closed without merging** (its branch was deleted). It showed the sync reporter's drift and in-place update behavior on one PR: round 1 with `--demo-drift` failed the sync check (run 51528488127) and created one bot comment; round 2 without it passed (run 51531896893) and the same comment (`8023790411`) was edited to "up to date", with no second comment. Details are in the closing comment on PR #4.
+
 Dependency check (OSV, exact name and version; `pip_audit` not installed): `PyYAML` 6.0.5 and 6.0.2 have 0 advisories. The `setuptools>=69` build floor (CR-10) and the local `pip 25.2` (CR-11) have advisories; nothing was changed.
 
 ## 3. Verification summary
