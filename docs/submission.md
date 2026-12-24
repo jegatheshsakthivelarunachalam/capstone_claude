@@ -3,7 +3,7 @@
 ## 1. Repository
 
 - Repository: https://github.com/jegatheshsakthivelarunachalam/capstone_claude
-- Final `main` commit: `7f93271` ("Add capstone submission summary"; this file's first version)
+- Final `main` commit: `8b6233e` ("Add PR #4 demo note to submission summary"; the last content change to this file)
 
 ## 2. Pull request evidence trail
 
